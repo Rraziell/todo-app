@@ -993,13 +993,6 @@ input {
   gap: 6px;
 }
 
-.todo-edit-select {
-  min-height: 36px;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-}
-
 .todo-item.is-completed .todo-text {
   text-decoration: line-through;
   color: var(--text-muted);
