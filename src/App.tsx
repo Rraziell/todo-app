@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
+import { DayNavigator } from './components/DayNavigator';
 import { Header } from './components/Header';
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
@@ -9,6 +10,11 @@ import { useTodos } from './hooks/useTodos';
 
 export function App() {
   const {
+    today,
+    selectedDate,
+    setSelectedDate,
+    overdueCount,
+    moveOverdueToToday,
     filteredTodos,
     categories,
     categoriesMap,
@@ -70,6 +76,13 @@ export function App() {
           />
 
           <section className="board-panel" aria-label="Рабочая область задач">
+            <DayNavigator
+              date={selectedDate}
+              today={today}
+              overdueCount={overdueCount}
+              onChange={setSelectedDate}
+              onMoveOverdue={moveOverdueToToday}
+            />
             <TodoForm
               categories={categories}
               activeCategoryFilter={categoryFilter}

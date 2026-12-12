@@ -28,6 +28,7 @@ import {
   saveUserName,
   STORAGE_KEYS,
 } from '../utils/storage';
+import { todayKey } from '../utils/dates';
 import {
   validateCategoryName,
   validateTaskText,
@@ -59,6 +60,8 @@ export function useTodos() {
   const hasManualThemeRef = useRef<boolean>(loadSavedTheme() !== null);
   const [userName, setUserName] = useState<string | null>(() => loadUserName());
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [today, setToday] = useState<string>(() => todayKey());
+  const [selectedDate, setSelectedDate] = useState<string>(() => todayKey());
 
   const categories = useMemo(
     () => [...DEFAULT_CATEGORIES, ...customCategories],
@@ -100,6 +103,17 @@ export function useTodos() {
     },
     [],
   );
+
+  // Если вкладка была открыта через полночь, при возврате на неё обновляем «сегодня»
+  useEffect(() => {
+    const syncToday = () => setToday(todayKey());
+    window.addEventListener('focus', syncToday);
+    document.addEventListener('visibilitychange', syncToday);
+    return () => {
+      window.removeEventListener('focus', syncToday);
+      document.removeEventListener('visibilitychange', syncToday);
+    };
+  }, []);
 
   useEffect(() => {
     saveFilter(filter);
@@ -175,6 +189,8 @@ export function useTodos() {
         text: validation.trimmed,
         completed: false,
         categoryId: validCategoryId,
+        date: selectedDate,
+        completedAt: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -182,7 +198,7 @@ export function useTodos() {
       updateTodos((prev) => [newTodo, ...prev]);
       return validation;
     },
-    [categoriesMap, updateTodos],
+    [categoriesMap, selectedDate, updateTodos],
   );
 
   const toggleTodo = useCallback(
@@ -191,7 +207,12 @@ export function useTodos() {
       updateTodos((prev) =>
         prev.map((todo) =>
           todo.id === id
-            ? { ...todo, completed: !todo.completed, updatedAt: now }
+            ? {
+                ...todo,
+                completed: !todo.completed,
+                completedAt: todo.completed ? null : now,
+                updatedAt: now,
+              }
             : todo,
         ),
       );
@@ -235,14 +256,26 @@ export function useTodos() {
   );
 
   const clearCompleted = useCallback(() => {
+    // Удаляем выполненные только выбранного дня (и выбранного раздела)
     updateTodos((prev) =>
       prev.filter((todo) => {
-        if (!todo.completed) return true;
+        if (!todo.completed || todo.date !== selectedDate) return true;
         if (effectiveCategoryFilter === 'all') return false;
         return todo.categoryId !== effectiveCategoryFilter;
       }),
     );
-  }, [effectiveCategoryFilter, updateTodos]);
+  }, [effectiveCategoryFilter, selectedDate, updateTodos]);
+
+  const moveOverdueToToday = useCallback(() => {
+    const now = Date.now();
+    updateTodos((prev) =>
+      prev.map((todo) =>
+        !todo.completed && todo.date < today
+          ? { ...todo, date: today, updatedAt: now }
+          : todo,
+      ),
+    );
+  }, [today, updateTodos]);
 
   const addCategory = useCallback(
     (rawName: string, preferredColor?: string) => {
@@ -312,12 +345,22 @@ export function useTodos() {
     return validation;
   }, []);
 
+  const dayTodos = useMemo(
+    () => todos.filter((todo) => todo.date === selectedDate),
+    [todos, selectedDate],
+  );
+
+  const overdueCount = useMemo(
+    () => todos.filter((todo) => !todo.completed && todo.date < today).length,
+    [todos, today],
+  );
+
   const scopedTodos = useMemo(() => {
     if (effectiveCategoryFilter === 'all') {
-      return todos;
+      return dayTodos;
     }
-    return todos.filter((todo) => todo.categoryId === effectiveCategoryFilter);
-  }, [todos, effectiveCategoryFilter]);
+    return dayTodos.filter((todo) => todo.categoryId === effectiveCategoryFilter);
+  }, [dayTodos, effectiveCategoryFilter]);
 
   const stats = useMemo(() => {
     const totalCount = scopedTodos.length;
@@ -335,15 +378,15 @@ export function useTodos() {
   }, [scopedTodos]);
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: todos.length };
-    for (const todo of todos) {
+    const counts: Record<string, number> = { all: dayTodos.length };
+    for (const todo of dayTodos) {
       const key = categoriesMap.has(todo.categoryId)
         ? todo.categoryId
         : DEFAULT_CATEGORY_ID;
       counts[key] = (counts[key] ?? 0) + 1;
     }
     return counts;
-  }, [todos, categoriesMap]);
+  }, [dayTodos, categoriesMap]);
 
   const filteredTodos = useMemo(() => {
     switch (filter) {
@@ -358,6 +401,11 @@ export function useTodos() {
 
   return {
     todos,
+    today,
+    selectedDate,
+    setSelectedDate,
+    overdueCount,
+    moveOverdueToToday,
     filteredTodos,
     categories,
     categoriesMap,

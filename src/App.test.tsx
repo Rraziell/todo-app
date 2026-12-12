@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { todayKey } from './utils/dates';
 import { STORAGE_KEYS } from './utils/storage';
 import { MAX_TASK_LENGTH } from './utils/validation';
 
@@ -138,7 +139,7 @@ describe('To-Do List App', () => {
         screen.queryByText('Отправить ссылку на GitHub'),
       ).not.toBeInTheDocument();
     });
-    expect(screen.getByText('Список задач пока пуст')).toBeInTheDocument();
+    expect(screen.getByText('На этот день задач нет')).toBeInTheDocument();
   });
 
   it('supports default and custom categories with filtering and reassignment on delete', async () => {
@@ -205,6 +206,8 @@ describe('To-Do List App', () => {
           text: 'Активная задача',
           completed: false,
           categoryId: 'health',
+          date: todayKey(),
+          completedAt: null,
           createdAt: 1000,
           updatedAt: 1000,
         },
@@ -213,6 +216,8 @@ describe('To-Do List App', () => {
           text: 'Готовая задача',
           completed: true,
           categoryId: 'home',
+          date: todayKey(),
+          completedAt: 2000,
           createdAt: 2000,
           updatedAt: 2000,
         },

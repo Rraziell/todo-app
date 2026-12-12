@@ -27,12 +27,12 @@ export function TodoList({
   if (todos.length === 0) {
     const isCompletelyEmpty = totalCount === 0;
     const emptyTitle = isCompletelyEmpty
-      ? 'Список задач пока пуст'
+      ? 'На этот день задач нет'
       : filter === 'active'
         ? 'Нет активных задач'
         : 'Нет выполненных задач';
     const emptyDescription = isCompletelyEmpty
-      ? 'Добавьте первую задачу выше — она автоматически сохранится в браузере.'
+      ? 'Добавьте задачу выше или выберите другой день — всё сохранится в браузере.'
       : filter === 'active'
         ? 'Отличная работа! Все задачи выполнены.'
         : 'Отметьте выполненные задачи, и они появятся здесь.';

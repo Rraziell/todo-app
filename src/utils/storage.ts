@@ -10,6 +10,7 @@ import type {
   Theme,
   Todo,
 } from '../types/todo';
+import { isValidDateKey, toDateKey } from './dates';
 import {
   ALLOWED_USER_NAME_PATTERN,
   MAX_CATEGORY_LENGTH,
@@ -50,7 +51,8 @@ function isValidTodoShape(value: unknown): value is Record<string, unknown> {
 
 /**
  * Safely reads and validates persisted tasks from localStorage.
- * Migrates legacy tasks without categoryId to DEFAULT_CATEGORY_ID.
+ * Migrates legacy tasks: no categoryId -> DEFAULT_CATEGORY_ID,
+ * no date -> day of creation, no completedAt -> updatedAt for completed tasks.
  */
 export function loadTodos(): Todo[] {
   try {
@@ -72,6 +74,15 @@ export function loadTodos(): Todo[] {
         typeof item.categoryId === 'string' && item.categoryId.trim().length > 0
           ? item.categoryId
           : DEFAULT_CATEGORY_ID,
+      date: isValidDateKey(item.date)
+        ? item.date
+        : toDateKey(item.createdAt as number),
+      completedAt: item.completed
+        ? typeof item.completedAt === 'number' &&
+          Number.isFinite(item.completedAt)
+          ? item.completedAt
+          : (item.updatedAt as number)
+        : null,
       createdAt: item.createdAt as number,
       updatedAt: item.updatedAt as number,
     }));

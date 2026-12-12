@@ -10,6 +10,10 @@ export interface Todo {
   text: string;
   completed: boolean;
   categoryId: string;
+  /** День, на который запланирована задача, YYYY-MM-DD (локальное время) */
+  date: string;
+  /** Когда задача была выполнена (для истории и календаря), иначе null */
+  completedAt: number | null;
   createdAt: number;
   updatedAt: number;
 }

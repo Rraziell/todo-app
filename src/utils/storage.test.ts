@@ -25,6 +25,8 @@ describe('client-side storage', () => {
         text: 'Настроить тесты',
         completed: false,
         categoryId: 'work',
+        date: '2026-12-12',
+        completedAt: null,
         createdAt: 1000,
         updatedAt: 1000,
       },
@@ -52,6 +54,24 @@ describe('client-side storage', () => {
     const loaded = loadTodos();
     expect(loaded).toHaveLength(1);
     expect(loaded[0].categoryId).toBe(DEFAULT_CATEGORY_ID);
+  });
+
+  it('migrates legacy todos without date to their creation day', () => {
+    const created = new Date(2026, 11, 10, 15, 30).getTime();
+    window.localStorage.setItem(
+      STORAGE_KEYS.TODOS,
+      JSON.stringify([
+        { id: 'a', text: 'Без даты', completed: false, createdAt: created, updatedAt: created },
+        { id: 'b', text: 'Сделана', completed: true, createdAt: created, updatedAt: created + 5 },
+        { id: 'c', text: 'Битая дата', completed: false, date: '2026-02-31', createdAt: created, updatedAt: created },
+      ]),
+    );
+
+    const [a, b, c] = loadTodos();
+    expect(a.date).toBe('2026-12-10');
+    expect(a.completedAt).toBeNull();
+    expect(b.completedAt).toBe(created + 5);
+    expect(c.date).toBe('2026-12-10');
   });
 
   it('returns empty array on corrupted JSON or non-array data', () => {
