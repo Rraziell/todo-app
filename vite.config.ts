@@ -3,8 +3,8 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/todo-app/',
   plugins: [react()],
+  base: './',
   test: {
     environment: 'jsdom',
     globals: true,
